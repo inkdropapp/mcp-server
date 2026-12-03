@@ -54,7 +54,13 @@ jobs:
 
       - name: Publish
         # prepublishOnly builds dist/ with tsc, so the typecheck runs here.
-        run: npm publish
+        run: |
+          if [[ "$TAG" == *-* ]]; then
+            npm publish --tag beta
+          else
+            npm publish
+          fi
         env:
+          TAG: ${{ github.ref_name }}
           # The token setup-node configures must be empty, or npm uses it instead of OIDC.
           NODE_AUTH_TOKEN: ''
