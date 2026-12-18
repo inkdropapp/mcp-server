@@ -122,6 +122,20 @@ Read [the docs here](https://docs.inkdrop.app/reference/mcp-server).
       - `outputPath`: Absolute path to write the attachment to. When given, the file is saved there and its bytes are not returned inline. Required to get at SVG, HEIC and HEIF attachments, which cannot be displayed inline.
       - `includeImage`: Whether to return the image alongside the metadata. Default: `true`. Set to `false` to fetch only the metadata of a large attachment.
 
+### Skills
+
+The server serves the [Inkdrop agent skills](https://github.com/inkdropapp/skills) through the MCP [skills extension](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/extensions/skills/overview.mdx) (`io.modelcontextprotocol/skills`). A client that supports the extension gets them with no separate install.
+
+Each skill is a resource at `skill://<name>/SKILL.md`.
+
+## Development
+
+The skills live in the [inkdropapp/skills](https://github.com/inkdropapp/skills) repository, which is a git submodule at `skills/`. Fetch it after cloning:
+
+```bash
+git submodule update --init
+```
+
 ## Debugging
 
 Since MCP servers run over stdio, debugging can be challenging. For the best debugging
