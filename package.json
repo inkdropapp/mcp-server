@@ -16,6 +16,10 @@
   "bin": {
     "inkdrop-mcp-server": "dist/index.js"
   },
+  "files": [
+    "dist",
+    "skills/skills"
+  ],
   "type": "module",
   "scripts": {
     "start": "bun src/index.ts",

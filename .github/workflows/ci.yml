@@ -19,6 +19,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
+        with:
+          submodules: true
 
       - name: Install pnpm
         uses: pnpm/action-setup@v6.1.1

@@ -4,6 +4,7 @@ import {
   type ProtocolEra,
   type Server
 } from '@modelcontextprotocol/server'
+import { SKILLS_GET_METHOD, SKILLS_LIST_METHOD } from '@modelcontextprotocol/server/ext/skills'
 
 import {
   clientAdvertisesRoots,
@@ -23,7 +24,9 @@ const CLIENT_REQUEST_METHODS = [
   'tools/call',
   'resources/list',
   'resources/templates/list',
-  'resources/read'
+  'resources/read',
+  SKILLS_LIST_METHOD,
+  SKILLS_GET_METHOD
 ] as const
 
 const ROOTS_REQUEST_METHODS: ReadonlySet<string> = new Set(['tools/call', 'resources/read'])

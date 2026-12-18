@@ -9,5 +9,5 @@
   "trailingComma": "none",
   "sortImports": true,
   "sortPackageJson": true,
-  "ignorePatterns": []
+  "ignorePatterns": ["skills/**"]
 }
