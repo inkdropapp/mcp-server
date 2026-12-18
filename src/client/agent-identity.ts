@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto'
+import { homedir } from 'node:os'
+import { basename, resolve } from 'node:path'
 
 import { CLIENT_CAPABILITIES_META_KEY, CLIENT_INFO_META_KEY } from '@modelcontextprotocol/server'
 import { AGENT_HEADERS } from 'inkdrop-consts'
@@ -112,7 +114,31 @@ export function workspaceNameFromRoots(roots: unknown): string | undefined {
   return firstRoot ? workspaceNameFromRoot(firstRoot) : undefined
 }
 
-let currentIdentity: AgentIdentity = { sessionId: randomUUID() }
+/**
+ * Picks a display name for the workspace from the folder the client started the server in.
+ *
+ * It stands in for the workspace of a client that lists no roots.
+ *
+ * @param directory - The working directory of the server process
+ * @param homeDirectory - The home folder of the user
+ * @returns `undefined` for the home folder and the root folder, where a client that has no
+ *   workspace starts the server
+ */
+export function workspaceNameFromDirectory(
+  directory: string,
+  homeDirectory: string
+): string | undefined {
+  const folder = resolve(directory)
+  if (folder === resolve(homeDirectory)) {
+    return undefined
+  }
+  return basename(folder) || undefined
+}
+
+let currentIdentity: AgentIdentity = {
+  sessionId: randomUUID(),
+  workspace: workspaceNameFromDirectory(process.cwd(), homedir())
+}
 
 export function getAgentIdentity(): AgentIdentity {
   return currentIdentity

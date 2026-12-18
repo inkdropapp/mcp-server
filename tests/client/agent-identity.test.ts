@@ -7,6 +7,7 @@ import {
   clientAdvertisesRoots,
   clientFromEnvelope,
   isSameClient,
+  workspaceNameFromDirectory,
   workspaceNameFromRoot,
   workspaceNameFromRoots
 } from '../../src/client/agent-identity.js'
@@ -191,5 +192,26 @@ describe('workspaceNameFromRoots', () => {
   test('returns undefined when the roots are not what the protocol says', () => {
     expect(workspaceNameFromRoots([{ uri: 42 }])).toBeUndefined()
     expect(workspaceNameFromRoots('file:///Users/me/inkdrop')).toBeUndefined()
+  })
+})
+
+describe('workspaceNameFromDirectory', () => {
+  const HOME = '/Users/me'
+
+  test('names the workspace after the folder', () => {
+    expect(workspaceNameFromDirectory('/Users/me/dev/inkdrop', HOME)).toBe('inkdrop')
+  })
+
+  test('ignores a trailing separator', () => {
+    expect(workspaceNameFromDirectory('/Users/me/dev/inkdrop/', HOME)).toBe('inkdrop')
+  })
+
+  test('returns undefined for the home folder, which is no workspace', () => {
+    expect(workspaceNameFromDirectory('/Users/me', HOME)).toBeUndefined()
+    expect(workspaceNameFromDirectory('/Users/me/', HOME)).toBeUndefined()
+  })
+
+  test('returns undefined for the root folder', () => {
+    expect(workspaceNameFromDirectory('/', HOME)).toBeUndefined()
   })
 })
