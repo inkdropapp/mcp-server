@@ -4,7 +4,7 @@ import {
   describeNoteLines,
   extractNoteLines,
   parseNoteReference
-} from '../../../src/features/notes/note-anchor'
+} from '../../../src/features/notes/note-anchor.js'
 
 describe('parseNoteReference', () => {
   test('keeps a prefixed note ID', () => {

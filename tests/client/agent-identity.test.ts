@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { AGENT_HEADERS } from 'inkdrop-consts'
 
-import { buildAgentHeaders, workspaceNameFromRoot } from '../../src/client/agent-identity'
+import { buildAgentHeaders, workspaceNameFromRoot } from '../../src/client/agent-identity.js'
 
 const SESSION_ID = '3f0c1c3e-6f0a-4d0e-9f5b-0a4f2d6f7b11'
 
