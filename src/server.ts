@@ -15,6 +15,8 @@ export type BuildServerOptions = {
   skills?: SkillsExtension
 }
 
+const SERVER_VERSION = readPackageVersion()
+
 export const SERVER_INSTRUCTIONS = `Inkdrop is the user's Markdown note-taking app. This server reads and writes their notes, notebooks and tags. When the user asks to be introduced to Inkdrop, is new to it, or asks what you can do with it, call the \`${INTRODUCTION_TOOL_NAME}\` tool and follow the steps it returns.`
 
 /**
@@ -31,7 +33,7 @@ export function buildServer(
   const server = new McpServer(
     {
       name: 'Inkdrop',
-      version: readPackageVersion()
+      version: SERVER_VERSION
     },
     { extensions: skills ? [skills] : [], instructions: SERVER_INSTRUCTIONS }
   )
