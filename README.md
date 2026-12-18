@@ -121,6 +121,10 @@ Read [the docs here](https://docs.inkdrop.app/reference/mcp-server).
     - Optional inputs:
       - `outputPath`: Absolute path to write the attachment to. When given, the file is saved there and its bytes are not returned inline. Required to get at SVG, HEIC and HEIF attachments, which cannot be displayed inline.
       - `includeImage`: Whether to return the image alongside the metadata. Default: `true`. Set to `false` to fetch only the metadata of a large attachment.
+19. **`introduction`**: Get the steps for introducing Inkdrop to a new user: what to tell them, three onboarding questions with options to pick from, and the note to save from the answers.
+    - Note: The note is titled "How my agent works with my notes" and goes to the Learn notebook (`book:learn`), or to Inbox (`book:inbox`) when Learn is gone.
+    - Note: The note links the templates that fit each answer, taken from `list-templates`, each with an example prompt for using it.
+    - Note: The server's `instructions` tell the client to call this tool when the user asks to be introduced to Inkdrop, such as with "Introduce me to Inkdrop".
 
 ### Skills
 
