@@ -1,4 +1,4 @@
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import type { McpServer } from '@modelcontextprotocol/server'
 import { TAG_COLOR, TAG_DOCID_PREFIX, type Tag } from 'inkdrop-model'
 import { z } from 'zod'
 
@@ -29,13 +29,13 @@ export function registerTagTools(server: McpServer): void {
     'read-tag',
     {
       description: 'Retrieve a single tag',
-      inputSchema: {
+      inputSchema: z.object({
         tagId: z
           .string()
           .describe(
             'ID of the tag to retrieve. It can be found as `_id` in the tag docs. It always starts with `tag:`.'
           )
-      }
+      })
     },
     async ({ tagId }) => {
       if (!tagId.startsWith('tag:')) {
@@ -57,11 +57,11 @@ export function registerTagTools(server: McpServer): void {
     'create-tag',
     {
       description: 'Create a new tag in the database',
-      inputSchema: {
+      inputSchema: z.object({
         color: z.enum(TagColors).default('default').describe('The color type of the tag'),
 
         name: z.string().max(64).describe('The name of the tag')
-      }
+      })
     },
     async tagData => {
       const res = await postJSON(`/tags`, tagData)
@@ -81,7 +81,7 @@ export function registerTagTools(server: McpServer): void {
     {
       description:
         'Update the existing tag in the database. Only the fields you provide will be updated; omitted fields remain unchanged, so you do not need to read the tag first. Call `list-tags` or `read-tag` to find the tag ID.',
-      inputSchema: {
+      inputSchema: z.object({
         _id: documentIdSchema(TAG_DOCID_PREFIX).describe(
           'The unique document ID which should start with `tag:` and the remains are randomly generated string'
         ),
@@ -92,7 +92,7 @@ export function registerTagTools(server: McpServer): void {
           ),
         color: z.enum(TagColors).optional().describe('The color type of the tag'),
         name: z.string().max(64).optional().describe('The name of the tag')
-      }
+      })
     },
     async ({ _id, ...updateFields }) => {
       const res = await postJSON(`/${_id}`, updateFields)

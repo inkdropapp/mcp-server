@@ -1,5 +1,5 @@
 minimumReleaseAgeExclude:
-  - '@modelcontextprotocol/sdk'
+  - '@modelcontextprotocol/*'
   - '@inkdropapp/*'
   - inkdrop-model
   - inkdrop-consts

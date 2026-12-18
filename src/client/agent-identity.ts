@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
 
+import { CLIENT_INFO_META_KEY } from '@modelcontextprotocol/server'
 import { AGENT_HEADERS } from 'inkdrop-consts'
-
-const MAX_VALUE_LENGTH = 128
+import { z } from 'zod'
 
 export type AgentClient = {
   name: string
@@ -18,6 +18,16 @@ export type AgentIdentity = {
 }
 
 type Root = { uri: string; name?: string }
+
+const MAX_VALUE_LENGTH = 128
+
+const envelopeClientSchema = z.object({
+  [CLIENT_INFO_META_KEY]: z.object({
+    name: z.string(),
+    title: z.string().optional(),
+    version: z.string().optional()
+  })
+})
 
 function encodeHeaderValue(value: string): string {
   return encodeURIComponent(value.slice(0, MAX_VALUE_LENGTH).toWellFormed())
@@ -58,13 +68,30 @@ export function workspaceNameFromRoot(root: Root): string | undefined {
   return lastSegment ? decodeURIComponent(lastSegment) : undefined
 }
 
+/**
+ * Reads who the client is from the envelope of a 2026-07-28 request.
+ *
+ * @param envelope - `ctx.mcpReq.envelope` of the request
+ * @returns `undefined` when the request names no client
+ */
+export function clientFromEnvelope(envelope: unknown): AgentClient | undefined {
+  const parsed = envelopeClientSchema.safeParse(envelope)
+  return parsed.success ? parsed.data[CLIENT_INFO_META_KEY] : undefined
+}
+
+export function isSameClient(known: AgentClient | undefined, other: AgentClient): boolean {
+  return (
+    known?.name === other.name && known.title === other.title && known.version === other.version
+  )
+}
+
 let currentIdentity: AgentIdentity = { sessionId: randomUUID() }
 
 export function getAgentIdentity(): AgentIdentity {
   return currentIdentity
 }
 
-/** Adds what the MCP handshake told about the client to the identity of this process. */
+/** Adds what the client told about itself to the identity of this process. */
 export function updateAgentIdentity(update: Pick<AgentIdentity, 'client' | 'workspace'>): void {
   currentIdentity = { ...currentIdentity, ...update }
 }

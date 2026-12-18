@@ -2,7 +2,12 @@ import { describe, expect, test } from 'bun:test'
 
 import { AGENT_HEADERS } from 'inkdrop-consts'
 
-import { buildAgentHeaders, workspaceNameFromRoot } from '../../src/client/agent-identity.js'
+import {
+  buildAgentHeaders,
+  clientFromEnvelope,
+  isSameClient,
+  workspaceNameFromRoot
+} from '../../src/client/agent-identity.js'
 
 const SESSION_ID = '3f0c1c3e-6f0a-4d0e-9f5b-0a4f2d6f7b11'
 
@@ -94,5 +99,58 @@ describe('workspaceNameFromRoot', () => {
 
   test('returns undefined for a malformed URI', () => {
     expect(workspaceNameFromRoot({ uri: 'not a uri' })).toBeUndefined()
+  })
+})
+
+describe('clientFromEnvelope', () => {
+  const CLIENT_INFO_KEY = 'io.modelcontextprotocol/clientInfo'
+
+  test('reads the name, title and version of the client', () => {
+    const envelope = {
+      [CLIENT_INFO_KEY]: { name: 'claude-code', title: 'Claude Code', version: '2.1.0' },
+      'io.modelcontextprotocol/protocolVersion': '2026-07-28'
+    }
+
+    expect(clientFromEnvelope(envelope)).toEqual({
+      name: 'claude-code',
+      title: 'Claude Code',
+      version: '2.1.0'
+    })
+  })
+
+  test('leaves out what the client did not send, and fields that are not identity', () => {
+    const envelope = { [CLIENT_INFO_KEY]: { name: 'codex', websiteUrl: 'https://example.com' } }
+
+    expect(clientFromEnvelope(envelope)).toEqual({ name: 'codex' })
+  })
+
+  test('returns undefined when the request carries no envelope', () => {
+    expect(clientFromEnvelope(undefined)).toBeUndefined()
+  })
+
+  test('returns undefined when the envelope has no client info', () => {
+    expect(clientFromEnvelope({})).toBeUndefined()
+  })
+
+  test('returns undefined for client info without a name', () => {
+    expect(clientFromEnvelope({ [CLIENT_INFO_KEY]: { version: '1.0.0' } })).toBeUndefined()
+    expect(clientFromEnvelope({ [CLIENT_INFO_KEY]: 'claude-code' })).toBeUndefined()
+  })
+})
+
+describe('isSameClient', () => {
+  const client = { name: 'claude-code', title: 'Claude Code', version: '2.1.0' }
+
+  test('is true for equal name, title and version', () => {
+    expect(isSameClient(client, { ...client })).toBe(true)
+  })
+
+  test('is false when a field differs', () => {
+    expect(isSameClient(client, { ...client, version: '2.2.0' })).toBe(false)
+    expect(isSameClient(client, { name: 'claude-code' })).toBe(false)
+  })
+
+  test('is false when no client is known yet', () => {
+    expect(isSameClient(undefined, client)).toBe(false)
   })
 })
