@@ -1,5 +1,5 @@
 import { getNoteUri } from '@inkdropapp/protocol-utils'
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import type { McpServer } from '@modelcontextprotocol/server'
 import type { Note } from 'inkdrop-model'
 import { z } from 'zod'
 
@@ -37,7 +37,7 @@ export function registerNoteTools(server: McpServer): void {
         'includes a resource link to that source template, whose body holds the fill-out ' +
         'instructions and examples. Read the template (or pass `includeTemplate: true`) before ' +
         'completing the note.',
-      inputSchema: {
+      inputSchema: z.object({
         noteId: z
           .string()
           .describe(
@@ -51,7 +51,7 @@ export function registerNoteTools(server: McpServer): void {
           .describe(
             'When true and the note has a `sourceTemplateId`, also fetch that template and embed its body (the fill-out instructions and examples) as an extra text block, so you get the note and its template in one call.'
           )
-      }
+      })
     },
     async ({ noteId: noteIdOrUri, includeTemplate }) => {
       const { noteId, anchor } = parseNoteReference(noteIdOrUri)
@@ -111,13 +111,13 @@ export function registerNoteTools(server: McpServer): void {
       description: `Retrieve backlinks for a note — the notes that link to it.
 Each result is returned as a resource link (\`inkdrop://note/<id>\`) pointing to the referring note.
 Backlinks are found by searching all note bodies for the note's link URI.`,
-      inputSchema: {
+      inputSchema: z.object({
         noteId: z
           .string()
           .describe(
             'ID of the note to find backlinks for. It can be found as `_id` in the note docs. It always starts with `note:`.'
           )
-      }
+      })
     },
     async ({ noteId }) => {
       if (!noteId.startsWith('note:')) {
@@ -219,9 +219,9 @@ Note that you can't specify excluding modifiers only without including condition
 - ⛔️ Won't work
    \`-book:Backend\`. There's no query. Inkdrop doesn't understand what to search for.
     `,
-      inputSchema: {
+      inputSchema: z.object({
         keyword: z.string().describe(`Keyword to search for.`)
-      }
+      })
     },
     async ({ keyword }) => {
       const notes: Array<Note> = await fetchJSON('/notes', { keyword, limit: 10 })
@@ -249,7 +249,7 @@ Note that you can't specify excluding modifiers only without including condition
 The result does not include entire note bodies as they are truncated in 200 characters.
 You have to retrieve the full note content by calling \`read-note\`.
 `,
-      inputSchema: {
+      inputSchema: z.object({
         bookId: z
           .string()
           .optional()
@@ -275,7 +275,7 @@ You have to retrieve the full note content by calling \`read-note\`.
           .default(true)
           .describe(`Reverse the order of the output documents`),
         limit: z.number().optional().default(100).describe(`Limit the number of results returned`)
-      }
+      })
     },
     async ({ bookId, tagIds, keyword, sort, descending, limit }) => {
       const bookFilter = bookId ?? ''
@@ -313,14 +313,14 @@ The result does not include entire template bodies as they are truncated in 200 
 You have to retrieve the full template content by calling \`read-note\`.
 When you create a note from a template, pass the template's \`_id\` as \`sourceTemplateId\` to \`create-note\`.
 `,
-      inputSchema: {
+      inputSchema: z.object({
         keyword: z
           .string()
           .optional()
           .describe(
             'Filter templates by fuzzy-matching their titles. Search qualifiers such as `book:` or `tag:` are not supported.'
           )
-      }
+      })
     },
     async ({ keyword }) => {
       const templates: Array<Note> = await fetchJSON('/templates', { keyword })
@@ -345,7 +345,7 @@ When you create a note from a template, pass the template's \`_id\` as \`sourceT
     'create-note',
     {
       description: 'Create a new note in the database',
-      inputSchema: {
+      inputSchema: z.object({
         bookId: noteBookIdSchema.describe(
           'The notebook ID. Specify `template` to create a custom note template'
         ),
@@ -358,7 +358,7 @@ When you create a note from a template, pass the template's \`_id\` as \`sourceT
           .describe(
             'The ID of the template the note is created from, as returned by `list-templates`. It always starts with `note:`. Pass it when you create a note from a template, so that `read-note` can link the note back to its fill-out instructions.'
           )
-      }
+      })
     },
     async noteData => {
       const res = await postJSON(`/notes`, noteData)
@@ -378,7 +378,7 @@ When you create a note from a template, pass the template's \`_id\` as \`sourceT
     {
       description:
         'Update one or more existing notes in the database. Only the fields you provide will be updated; omitted fields remain unchanged. Each note is saved independently, so a failed update does not roll back the others; the result reports the outcome of every note.',
-      inputSchema: {
+      inputSchema: z.object({
         notes: z
           .array(
             z.object({
@@ -409,7 +409,7 @@ When you create a note from a template, pass the template's \`_id\` as \`sourceT
           )
           .min(1)
           .describe('The notes to update.')
-      }
+      })
     },
     async ({ notes }) => {
       const settledUpdates = await Promise.allSettled(notes.map(updateNote))
@@ -439,7 +439,7 @@ When you create a note from a template, pass the template's \`_id\` as \`sourceT
     {
       description:
         'Update the body of the existing note by performing one or more exact string replacements. Use this tool to make partial updates to the note body without replacing the entire content. You must first read the note with `read-note` to get the current body, then specify the exact substrings to replace. Edits are applied in order, each against the result of the previous one, and the note is only saved if all of them succeed.',
-      inputSchema: {
+      inputSchema: z.object({
         _id: noteIdSchema,
         _rev: noteRevSchema,
         edits: z
@@ -462,7 +462,7 @@ When you create a note from a template, pass the template's \`_id\` as \`sourceT
           .describe('The replacements to perform, applied in order.'),
         createdAt: noteCreatedAtSchema.optional(),
         updatedAt: noteUpdatedAtSchema.optional()
-      }
+      })
     },
     async ({ _id, _rev, edits, createdAt, updatedAt }) => {
       const existingNote = await fetchJSON<Note>(`/${_id}`, { rev: _rev })

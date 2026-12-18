@@ -3,7 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 
 import { getFileUri } from '@inkdropapp/protocol-utils'
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import type { McpServer } from '@modelcontextprotocol/server'
 import { maxAttachmentFileSize, supportedImageFileTypes, type File as IDFile } from 'inkdrop-model'
 import { z } from 'zod'
 
@@ -25,7 +25,7 @@ export function registerFileTools(server: McpServer): void {
         'Create a new attachment file in the database from a local image file or from base64 image data. ' +
         'Returns the Markdown to embed the attachment in a note body. ' +
         'Prefer `filePath` over `data`: it keeps the image bytes out of the conversation.',
-      inputSchema: {
+      inputSchema: z.object({
         filePath: z
           .string()
           .optional()
@@ -52,7 +52,7 @@ export function registerFileTools(server: McpServer): void {
           .describe(
             'The MIME type of the image. Inferred from the `filePath` extension when omitted, so it is required with `data`.'
           )
-      }
+      })
     },
     async ({ filePath, data, name, contentType }) => {
       if ((filePath === undefined) === (data === undefined)) {
@@ -151,7 +151,7 @@ export function registerFileTools(server: McpServer): void {
       description:
         'Retrieve an attachment file by its ID. Returns the file metadata, and the image itself when it is a PNG, JPEG or GIF. ' +
         'Pass `outputPath` to write the attachment to disk instead — required to get at SVG, HEIC and HEIF attachments, which cannot be displayed inline.',
-      inputSchema: {
+      inputSchema: z.object({
         fileId: z
           .string()
           .describe(
@@ -170,7 +170,7 @@ export function registerFileTools(server: McpServer): void {
           .describe(
             'Whether to return the image itself alongside the metadata. Set to false to fetch only the metadata of a large attachment.'
           )
-      }
+      })
     },
     async ({ fileId, outputPath, includeImage }) => {
       if (!fileId.startsWith('file:')) {

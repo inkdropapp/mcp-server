@@ -1,4 +1,4 @@
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import type { McpServer } from '@modelcontextprotocol/server'
 import { BOOK_DOCID_PREFIX, type Book } from 'inkdrop-model'
 import { z } from 'zod'
 
@@ -31,13 +31,13 @@ export function registerNotebookTools(server: McpServer): void {
     'read-book',
     {
       description: 'Retrieve a single book',
-      inputSchema: {
+      inputSchema: z.object({
         bookId: z
           .string()
           .describe(
             'ID of the book to retrieve. It can be found as `_id` in the book docs. It always starts with `book:`.'
           )
-      }
+      })
     },
     async ({ bookId }) => {
       if (!bookId.startsWith('book:')) {
@@ -60,14 +60,14 @@ export function registerNotebookTools(server: McpServer): void {
     {
       description:
         'Create a new notebook in the database. To create a nested notebook, pass the parent notebook ID as `parentBookId`. Call `list-notebooks` first to find it.',
-      inputSchema: {
+      inputSchema: z.object({
         name: z.string().min(1).max(64).describe('The notebook name'),
         parentBookId: documentIdSchema(BOOK_DOCID_PREFIX)
           .optional()
           .describe(
             'The ID of the parent notebook. Omit it to create the notebook at the root level.'
           )
-      }
+      })
     },
     async bookData => {
       const res = await postJSON(`/books`, bookData)
@@ -87,7 +87,7 @@ export function registerNotebookTools(server: McpServer): void {
     {
       description:
         'Update the existing notebook in the database. Only the fields you provide will be updated; omitted fields remain unchanged, so you do not need to read the notebook first. Call `list-notebooks` or `read-book` to find the notebook ID.',
-      inputSchema: {
+      inputSchema: z.object({
         _id: documentIdSchema(BOOK_DOCID_PREFIX).describe(
           'The unique document ID which should start with `book:` and the remains are randomly generated string'
         ),
@@ -113,7 +113,7 @@ export function registerNotebookTools(server: McpServer): void {
           .describe(
             'The date time when the notebook was last updated, represented with Unix timestamps in milliseconds. Defaults to the current time.'
           )
-      }
+      })
     },
     async ({ _id, ...updateFields }) => {
       const res = await postJSON(`/${_id}`, {

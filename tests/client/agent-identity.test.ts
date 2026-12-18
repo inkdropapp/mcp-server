@@ -2,7 +2,15 @@ import { describe, expect, test } from 'bun:test'
 
 import { AGENT_HEADERS } from 'inkdrop-consts'
 
-import { buildAgentHeaders, workspaceNameFromRoot } from '../../src/client/agent-identity.js'
+import {
+  buildAgentHeaders,
+  clientAdvertisesRoots,
+  clientFromEnvelope,
+  isSameClient,
+  workspaceNameFromDirectory,
+  workspaceNameFromRoot,
+  workspaceNameFromRoots
+} from '../../src/client/agent-identity.js'
 
 const SESSION_ID = '3f0c1c3e-6f0a-4d0e-9f5b-0a4f2d6f7b11'
 
@@ -94,5 +102,116 @@ describe('workspaceNameFromRoot', () => {
 
   test('returns undefined for a malformed URI', () => {
     expect(workspaceNameFromRoot({ uri: 'not a uri' })).toBeUndefined()
+  })
+})
+
+describe('clientFromEnvelope', () => {
+  const CLIENT_INFO_KEY = 'io.modelcontextprotocol/clientInfo'
+
+  test('reads the name, title and version of the client', () => {
+    const envelope = {
+      [CLIENT_INFO_KEY]: { name: 'claude-code', title: 'Claude Code', version: '2.1.0' },
+      'io.modelcontextprotocol/protocolVersion': '2026-07-28'
+    }
+
+    expect(clientFromEnvelope(envelope)).toEqual({
+      name: 'claude-code',
+      title: 'Claude Code',
+      version: '2.1.0'
+    })
+  })
+
+  test('leaves out what the client did not send, and fields that are not identity', () => {
+    const envelope = { [CLIENT_INFO_KEY]: { name: 'codex', websiteUrl: 'https://example.com' } }
+
+    expect(clientFromEnvelope(envelope)).toEqual({ name: 'codex' })
+  })
+
+  test('returns undefined when the request carries no envelope', () => {
+    expect(clientFromEnvelope(undefined)).toBeUndefined()
+  })
+
+  test('returns undefined when the envelope has no client info', () => {
+    expect(clientFromEnvelope({})).toBeUndefined()
+  })
+
+  test('returns undefined for client info without a name', () => {
+    expect(clientFromEnvelope({ [CLIENT_INFO_KEY]: { version: '1.0.0' } })).toBeUndefined()
+    expect(clientFromEnvelope({ [CLIENT_INFO_KEY]: 'claude-code' })).toBeUndefined()
+  })
+})
+
+describe('isSameClient', () => {
+  const client = { name: 'claude-code', title: 'Claude Code', version: '2.1.0' }
+
+  test('is true for equal name, title and version', () => {
+    expect(isSameClient(client, { ...client })).toBe(true)
+  })
+
+  test('is false when a field differs', () => {
+    expect(isSameClient(client, { ...client, version: '2.2.0' })).toBe(false)
+    expect(isSameClient(client, { name: 'claude-code' })).toBe(false)
+  })
+
+  test('is false when no client is known yet', () => {
+    expect(isSameClient(undefined, client)).toBe(false)
+  })
+})
+
+describe('clientAdvertisesRoots', () => {
+  const CLIENT_CAPABILITIES_KEY = 'io.modelcontextprotocol/clientCapabilities'
+
+  test('is true when the client capabilities have roots', () => {
+    expect(clientAdvertisesRoots({ [CLIENT_CAPABILITIES_KEY]: { roots: {} } })).toBe(true)
+    expect(
+      clientAdvertisesRoots({ [CLIENT_CAPABILITIES_KEY]: { roots: { listChanged: true } } })
+    ).toBe(true)
+  })
+
+  test('is false when the client capabilities have no roots', () => {
+    expect(clientAdvertisesRoots({ [CLIENT_CAPABILITIES_KEY]: { sampling: {} } })).toBe(false)
+  })
+
+  test('is false when the request carries no capabilities', () => {
+    expect(clientAdvertisesRoots({})).toBe(false)
+    expect(clientAdvertisesRoots(undefined)).toBe(false)
+  })
+})
+
+describe('workspaceNameFromRoots', () => {
+  test('names the workspace after the first root', () => {
+    const roots = [{ uri: 'file:///Users/me/inkdrop' }, { uri: 'file:///Users/me/other' }]
+
+    expect(workspaceNameFromRoots(roots)).toBe('inkdrop')
+  })
+
+  test('returns undefined for an empty list', () => {
+    expect(workspaceNameFromRoots([])).toBeUndefined()
+  })
+
+  test('returns undefined when the roots are not what the protocol says', () => {
+    expect(workspaceNameFromRoots([{ uri: 42 }])).toBeUndefined()
+    expect(workspaceNameFromRoots('file:///Users/me/inkdrop')).toBeUndefined()
+  })
+})
+
+describe('workspaceNameFromDirectory', () => {
+  const HOME = '/Users/me'
+
+  test('names the workspace after the folder', () => {
+    expect(workspaceNameFromDirectory('/Users/me/dev/inkdrop', HOME)).toBe('inkdrop')
+  })
+
+  test('ignores a trailing separator', () => {
+    expect(workspaceNameFromDirectory('/Users/me/dev/inkdrop/', HOME)).toBe('inkdrop')
+  })
+
+  test('returns undefined for the home folder, which is no workspace', () => {
+    expect(workspaceNameFromDirectory('/Users/me', HOME)).toBeUndefined()
+    expect(workspaceNameFromDirectory('/Users/me/', HOME)).toBeUndefined()
+  })
+
+  test('returns undefined for the root folder', () => {
+    expect(workspaceNameFromDirectory('/', HOME)).toBeUndefined()
   })
 })
