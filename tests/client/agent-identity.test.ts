@@ -4,9 +4,11 @@ import { AGENT_HEADERS } from 'inkdrop-consts'
 
 import {
   buildAgentHeaders,
+  clientAdvertisesRoots,
   clientFromEnvelope,
   isSameClient,
-  workspaceNameFromRoot
+  workspaceNameFromRoot,
+  workspaceNameFromRoots
 } from '../../src/client/agent-identity.js'
 
 const SESSION_ID = '3f0c1c3e-6f0a-4d0e-9f5b-0a4f2d6f7b11'
@@ -152,5 +154,42 @@ describe('isSameClient', () => {
 
   test('is false when no client is known yet', () => {
     expect(isSameClient(undefined, client)).toBe(false)
+  })
+})
+
+describe('clientAdvertisesRoots', () => {
+  const CLIENT_CAPABILITIES_KEY = 'io.modelcontextprotocol/clientCapabilities'
+
+  test('is true when the client capabilities have roots', () => {
+    expect(clientAdvertisesRoots({ [CLIENT_CAPABILITIES_KEY]: { roots: {} } })).toBe(true)
+    expect(
+      clientAdvertisesRoots({ [CLIENT_CAPABILITIES_KEY]: { roots: { listChanged: true } } })
+    ).toBe(true)
+  })
+
+  test('is false when the client capabilities have no roots', () => {
+    expect(clientAdvertisesRoots({ [CLIENT_CAPABILITIES_KEY]: { sampling: {} } })).toBe(false)
+  })
+
+  test('is false when the request carries no capabilities', () => {
+    expect(clientAdvertisesRoots({})).toBe(false)
+    expect(clientAdvertisesRoots(undefined)).toBe(false)
+  })
+})
+
+describe('workspaceNameFromRoots', () => {
+  test('names the workspace after the first root', () => {
+    const roots = [{ uri: 'file:///Users/me/inkdrop' }, { uri: 'file:///Users/me/other' }]
+
+    expect(workspaceNameFromRoots(roots)).toBe('inkdrop')
+  })
+
+  test('returns undefined for an empty list', () => {
+    expect(workspaceNameFromRoots([])).toBeUndefined()
+  })
+
+  test('returns undefined when the roots are not what the protocol says', () => {
+    expect(workspaceNameFromRoots([{ uri: 42 }])).toBeUndefined()
+    expect(workspaceNameFromRoots('file:///Users/me/inkdrop')).toBeUndefined()
   })
 })

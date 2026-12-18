@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import { CLIENT_INFO_META_KEY } from '@modelcontextprotocol/server'
+import { CLIENT_CAPABILITIES_META_KEY, CLIENT_INFO_META_KEY } from '@modelcontextprotocol/server'
 import { AGENT_HEADERS } from 'inkdrop-consts'
 import { z } from 'zod'
 
@@ -17,9 +17,15 @@ export type AgentIdentity = {
   workspace?: string
 }
 
-type Root = { uri: string; name?: string }
+type Root = z.infer<typeof rootSchema>
 
 const MAX_VALUE_LENGTH = 128
+
+const rootSchema = z.object({ uri: z.string(), name: z.string().optional() })
+
+const envelopeRootsSchema = z.object({
+  [CLIENT_CAPABILITIES_META_KEY]: z.object({ roots: z.object({}) })
+})
 
 const envelopeClientSchema = z.object({
   [CLIENT_INFO_META_KEY]: z.object({
@@ -83,6 +89,27 @@ export function isSameClient(known: AgentClient | undefined, other: AgentClient)
   return (
     known?.name === other.name && known.title === other.title && known.version === other.version
   )
+}
+
+/**
+ * Tells whether the client of a 2026-07-28 request can be asked for its roots.
+ *
+ * @param envelope - `ctx.mcpReq.envelope` of the request
+ */
+export function clientAdvertisesRoots(envelope: unknown): boolean {
+  return envelopeRootsSchema.safeParse(envelope).success
+}
+
+/**
+ * Picks a display name for the workspace from the roots a client listed: the name of the first.
+ *
+ * @param roots - The roots as the client sent them, not validated yet
+ * @returns `undefined` when the list is empty or malformed
+ */
+export function workspaceNameFromRoots(roots: unknown): string | undefined {
+  const parsed = z.array(rootSchema).safeParse(roots)
+  const firstRoot = parsed.success ? parsed.data[0] : undefined
+  return firstRoot ? workspaceNameFromRoot(firstRoot) : undefined
 }
 
 let currentIdentity: AgentIdentity = { sessionId: randomUUID() }

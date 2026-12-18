@@ -1,11 +1,18 @@
-import type { ProtocolEra, Server } from '@modelcontextprotocol/server'
+import {
+  inputRequired,
+  inputResponse,
+  type ProtocolEra,
+  type Server
+} from '@modelcontextprotocol/server'
 
 import {
+  clientAdvertisesRoots,
   clientFromEnvelope,
   getAgentIdentity,
   isSameClient,
   updateAgentIdentity,
-  workspaceNameFromRoot
+  workspaceNameFromRoot,
+  workspaceNameFromRoots
 } from './agent-identity.js'
 import { sendAgentSessionSignal } from './local-server.js'
 
@@ -18,6 +25,12 @@ const CLIENT_REQUEST_METHODS = [
   'resources/templates/list',
   'resources/read'
 ] as const
+
+const ROOTS_REQUEST_METHODS: ReadonlySet<string> = new Set(['tools/call', 'resources/read'])
+
+const WORKSPACE_ROOTS_KEY = 'workspaceRoots'
+
+let hasAskedForRoots = false
 
 async function readWorkspaceName(server: Server): Promise<string | undefined> {
   if (!server.getClientCapabilities()?.roots) {
@@ -57,12 +70,30 @@ function handleEnvelope(envelope: unknown): void {
   void sendAgentSessionSignal('POST')
 }
 
+function handleRootsResponse(inputResponses: Parameters<typeof inputResponse>[0]): void {
+  const response = inputResponse(inputResponses, WORKSPACE_ROOTS_KEY)
+  if (response.kind !== 'roots') {
+    return
+  }
+  const workspace = workspaceNameFromRoots(response.roots)
+  if (workspace) {
+    updateAgentIdentity({ workspace })
+    void sendAgentSessionSignal('POST')
+  }
+}
+
+function shouldAskForRoots(method: string, envelope: unknown): boolean {
+  return !hasAskedForRoots && ROOTS_REQUEST_METHODS.has(method) && clientAdvertisesRoots(envelope)
+}
+
 /**
  * Tells the Inkdrop app who the client of this server instance is, as soon as the client says so.
  *
  * A 2025-era client says it once in the `initialize` handshake, and can also be asked for its
- * workspace. A 2026-07-28 client says it in each request and has no workspace to ask for, so the
- * app hears of the session at the client's first request other than `server/discover`.
+ * workspace. A 2026-07-28 client says it in each request, so the app hears of the session at the
+ * client's first request other than `server/discover`. Its workspace is asked for once, by
+ * answering its first tool call or resource read with a request for its roots, which the client
+ * retries.
  *
  * Call it before the instance starts serving.
  *
@@ -78,7 +109,15 @@ export function identifyAgentClient(server: Server, era: ProtocolEra): void {
   }
   for (const method of CLIENT_REQUEST_METHODS) {
     server.use(method, (request, ctx, next) => {
-      handleEnvelope(ctx.mcpReq.envelope)
+      const { envelope, inputResponses } = ctx.mcpReq
+      handleEnvelope(envelope)
+      handleRootsResponse(inputResponses)
+      if (shouldAskForRoots(method, envelope)) {
+        hasAskedForRoots = true
+        return inputRequired({
+          inputRequests: { [WORKSPACE_ROOTS_KEY]: inputRequired.listRoots() }
+        })
+      }
       return next(request, ctx)
     })
   }
