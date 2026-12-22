@@ -5,6 +5,7 @@ import { z } from 'zod'
 
 import { fetchJSON, postJSON } from '../../client/local-server.js'
 import { describeNoteLines, extractNoteLines, parseNoteReference } from './note-anchor.js'
+import { buildNoteListQuery } from './note-list-query.js'
 import {
   noteBodySchema,
   noteBookIdSchema,
@@ -277,16 +278,8 @@ You have to retrieve the full note content by calling \`read-note\`.
         limit: z.number().optional().default(100).describe(`Limit the number of results returned`)
       })
     },
-    async ({ bookId, tagIds, keyword, sort, descending, limit }) => {
-      const bookFilter = bookId ?? ''
-      const tagFilter = tagIds?.join(' ') ?? ''
-      keyword = `${bookFilter} ${tagFilter} ${keyword || ''}`.trim()
-      const notes: Array<Note> = await fetchJSON('/notes', {
-        keyword,
-        sort,
-        descending,
-        limit
-      })
+    async listOptions => {
+      const notes: Array<Note> = await fetchJSON('/notes', buildNoteListQuery(listOptions))
       const summaries = notes.map(note => {
         return {
           ...note,
