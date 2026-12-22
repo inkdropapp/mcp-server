@@ -2,12 +2,12 @@ import { createHash } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 
-import { getFileUri } from '@inkdropapp/protocol-utils'
 import type { McpServer } from '@modelcontextprotocol/server'
 import { maxAttachmentFileSize, supportedImageFileTypes, type File as IDFile } from 'inkdrop-model'
 import { z } from 'zod'
 
 import { fetchJSON, postJSON } from '../../client/local-server.js'
+import { buildFileEmbedMarkdown, defaultImageFileName } from './created-file.js'
 import { inferImageContentType, isViewableImageType } from './image-type.js'
 
 const ImageFileTypes = [...supportedImageFileTypes] as [string, ...Array<string>]
@@ -116,8 +116,9 @@ export function registerFileTools(server: McpServer): void {
         }
       }
 
+      const fileName = name ?? defaultImageFileName(contentType)
       const res = await postJSON<{ id: string; ok: boolean; rev: string }>('/files', {
-        name: name ?? `image.${contentType.replace(/^image\//, '')}`,
+        name: fileName,
         contentType,
         contentLength,
         publicIn: [],
@@ -138,7 +139,7 @@ export function registerFileTools(server: McpServer): void {
           },
           {
             type: 'text',
-            text: `Markdown to embed this attachment in a note body:\n\n![${name}](${getFileUri(res.id)})`
+            text: `Markdown to embed this attachment in a note body:\n\n${buildFileEmbedMarkdown(res.id, fileName)}`
           }
         ]
       }
