@@ -10,7 +10,7 @@ import {
   workspaceNameFromDirectory,
   workspaceNameFromRoot,
   workspaceNameFromRoots
-} from '../../src/client/agent-identity.js'
+} from './agent-identity.js'
 
 const SESSION_ID = '3f0c1c3e-6f0a-4d0e-9f5b-0a4f2d6f7b11'
 

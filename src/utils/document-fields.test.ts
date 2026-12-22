@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { documentIdSchema, timestampSchema } from '../../src/utils/document-fields.js'
+import { documentIdSchema, timestampSchema } from './document-fields.js'
 
 describe('documentIdSchema', () => {
   const tagIdSchema = documentIdSchema('tag:')

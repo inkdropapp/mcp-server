@@ -1,9 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import {
-  noteTitleSchema,
-  sourceTemplateIdSchema
-} from '../../../src/features/notes/note-schemas.js'
+import { noteTitleSchema, sourceTemplateIdSchema } from './note-schemas.js'
 
 describe('sourceTemplateIdSchema', () => {
   test('accepts a note ID', () => {

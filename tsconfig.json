@@ -1,9 +1,9 @@
 {
   "compilerOptions": {
-    "outDir": "./dist",
-    "rootDir": "./src",
+    "noEmit": true,
+    "rootDir": ".",
     "lib": ["es2024"],
-    "types": ["node"],
+    "types": ["node", "bun"],
     "stripInternal": true,
     "noUnusedLocals": true,
     "strict": true,

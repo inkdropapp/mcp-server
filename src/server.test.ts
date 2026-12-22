@@ -4,9 +4,9 @@ import { McpServer } from '@modelcontextprotocol/server'
 import { SKILLS_EXTENSION_ID } from '@modelcontextprotocol/server/ext/skills'
 
 import packageManifest from '../package.json' with { type: 'json' }
-import { loadBundledSkills } from '../src/features/skills/catalog.js'
-import { buildServer, SERVER_INSTRUCTIONS } from '../src/server.js'
-import { readPackageVersion } from '../src/utils/package-version.js'
+import { loadBundledSkills } from './features/skills/catalog.js'
+import { buildServer, SERVER_INSTRUCTIONS } from './server.js'
+import { readPackageVersion } from './utils/package-version.js'
 
 describe('buildServer', () => {
   test('builds a server for a 2025-era connection', () => {

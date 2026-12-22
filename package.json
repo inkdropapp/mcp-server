@@ -23,13 +23,13 @@
   "type": "module",
   "scripts": {
     "start": "bun src/index.ts",
-    "build": "tsc && chmod +x dist/*.js",
+    "build": "tsc -p tsconfig.build.json && chmod +x dist/*.js",
     "prepublishOnly": "npm run build",
-    "watch": "tsc --watch",
+    "watch": "tsc -p tsconfig.build.json --watch",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "lint": "oxlint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc && tsc -p tsconfig.build.json --noEmit",
     "test": "bun test"
   },
   "dependencies": {

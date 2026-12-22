@@ -1,10 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import {
-  describeNoteLines,
-  extractNoteLines,
-  parseNoteReference
-} from '../../../src/features/notes/note-anchor.js'
+import { describeNoteLines, extractNoteLines, parseNoteReference } from './note-anchor.js'
 
 describe('parseNoteReference', () => {
   test('keeps a prefixed note ID', () => {

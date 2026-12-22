@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { SkillCatalogError } from '@modelcontextprotocol/server/ext/skills'
 import { loadSkills } from '@modelcontextprotocol/server/ext/skills/node'
 
-import { BUNDLED_SKILLS_DIR, loadBundledSkills } from '../../../src/features/skills/catalog.js'
+import { BUNDLED_SKILLS_DIR, loadBundledSkills } from './catalog.js'
 
 const BUNDLED_SKILL_NAMES = [
   'cleanup',

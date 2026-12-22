@@ -3,7 +3,7 @@ import { describe, expect, spyOn, test } from 'bun:test'
 import { McpServer } from '@modelcontextprotocol/server'
 import { SKILLS_GET_METHOD, SKILLS_LIST_METHOD } from '@modelcontextprotocol/server/ext/skills'
 
-import { identifyAgentClient } from '../../src/client/agent-session.js'
+import { identifyAgentClient } from './agent-session.js'
 
 function watchedMethods(era: 'legacy' | 'modern'): Array<string> {
   const { server } = new McpServer({ name: 'test', version: '0.0.0' })

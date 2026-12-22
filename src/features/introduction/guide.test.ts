@@ -1,9 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import {
-  buildIntroductionGuide,
-  ONBOARDING_QUESTIONS
-} from '../../../src/features/introduction/guide.js'
+import { buildIntroductionGuide, ONBOARDING_QUESTIONS } from './guide.js'
 
 describe('buildIntroductionGuide', () => {
   const guide = buildIntroductionGuide()
