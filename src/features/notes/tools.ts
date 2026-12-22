@@ -18,6 +18,7 @@ import {
   noteUpdatedAtSchema,
   sourceTemplateIdSchema
 } from './note-schemas.js'
+import { summarizeSearchRow, type NoteSearchRow } from './note-search-result.js'
 import { updateNote } from './note-update.js'
 import { applyTextEdits } from './text-edits.js'
 
@@ -154,8 +155,9 @@ Backlinks are found by searching all note bodies for the note's link URI.`,
     'search-notes',
     {
       description: `List notes that contain a given keyword, 10 at most.
-The result does not include entire note bodies as they are truncated in 200 characters.
-You have to retrieve the full note content by calling \`read-note\`.
+The result does not include entire note bodies. Each note has \`matches\`: the first lines of its body that match, with their line numbers. \`hasMoreMatches\` means that more lines may match.
+To read around a match, call \`read-note\` with a line range, such as \`inkdrop://note/<id>#L40-L60\`. Call it with the note ID alone for the full note.
+A note has the first 200 characters of its \`body\` instead of \`matches\` when no line of the body matches (e.g. only the title does), or when the Inkdrop app is too old to report matches.
 Here are tips to specify keywords effectively:
 
 ## Use special qualifiers to narrow down results
@@ -225,13 +227,12 @@ Note that you can't specify excluding modifiers only without including condition
       })
     },
     async ({ keyword }) => {
-      const notes: Array<Note> = await fetchJSON('/notes', { keyword, limit: 10 })
-      const summaries = notes.map(note => {
-        return {
-          ...note,
-          body: note.body.slice(0, 200)
-        }
+      const rows = await fetchJSON<Array<NoteSearchRow>>('/notes', {
+        keyword,
+        limit: 10,
+        highlight: true
       })
+      const summaries = rows.map(summarizeSearchRow)
       return {
         content: [
           {

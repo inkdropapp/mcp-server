@@ -20,7 +20,8 @@ export type NoteLines = NoteLineRange & {
 }
 
 const INKDROP_URI_PREFIX = 'inkdrop://'
-const LINE_BREAK_PATTERN = /\r\n?|\n/
+/** What ends a line of a note body. */
+export const LINE_BREAK_PATTERN = /\r\n?|\n/
 
 /**
  * Parses what a tool received as a note ID: a document ID with or without the

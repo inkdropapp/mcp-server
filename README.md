@@ -24,7 +24,8 @@ Read [the docs here](https://docs.inkdrop.app/reference/mcp-server).
 3. **`search-notes`**: List notes that contain a given keyword, 10 at most.
    - Required inputs:
      - `keyword`: Keyword to search for.
-   - Note: Results include truncated note bodies (200 characters). Use `read-note` to get full content.
+   - Note: Each result has `matches`: up to 5 lines of the body that match, with their line numbers. `hasMoreMatches` is `true` when more lines may match. Use `read-note` with a line anchor, such as `inkdrop://note/<id>#L40-L60`, to read around a match.
+   - Note: A result has the first 200 characters of its `body` instead when no line of the body matches (e.g. only the title does), or when the Inkdrop app is too old to report matches.
    - Supports advanced search qualifiers like `book:`, `tag:`, `status:`, `title:`, etc.
 4. **`list-notes`**: List all notes with specified conditions.
    - Optional inputs:
