@@ -21,7 +21,7 @@ Read [the docs here](https://docs.inkdrop.app/reference/mcp-server).
    - Required inputs:
      - `noteId`: The ID of the note to find backlinks for. It always starts with `note:`.
    - Note: Each result is returned as a resource link (`inkdrop://note/<id>`) pointing to the referring note. Backlinks are found by searching all note bodies for the note's link URI.
-3. **`search-notes`**: List all notes that contain a given keyword.
+3. **`search-notes`**: List notes that contain a given keyword, 10 at most.
    - Required inputs:
      - `keyword`: Keyword to search for.
    - Note: Results include truncated note bodies (200 characters). Use `read-note` to get full content.
@@ -113,7 +113,6 @@ Read [the docs here](https://docs.inkdrop.app/reference/mcp-server).
     - Optional inputs:
       - `name`: The file name. Defaults to the file name of `filePath`, or `image.<ext>` when `data` is given.
       - `contentType`: The MIME type (`image/png`, `image/jpeg`, `image/jpg`, `image/svg+xml`, `image/gif`, `image/heic`, `image/heif`). Inferred from the `filePath` extension when omitted, so it is required with `data`.
-      - `publicIn`: An array of note IDs where the attachment is included. Each must start with 'note:'.
     - Note: Attachments are limited to 10MB.
 18. **`read-file`**: Retrieve an attachment file by its ID. Returns the file metadata, and the image itself when it is a PNG, JPEG or GIF.
     - Required inputs:

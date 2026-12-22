@@ -152,7 +152,7 @@ Backlinks are found by searching all note bodies for the note's link URI.`,
   server.registerTool(
     'search-notes',
     {
-      description: `List all notes that contain a given keyword.
+      description: `List notes that contain a given keyword, 10 at most.
 The result does not include entire note bodies as they are truncated in 200 characters.
 You have to retrieve the full note content by calling \`read-note\`.
 Here are tips to specify keywords effectively:
