@@ -4,7 +4,8 @@ import type { Note } from 'inkdrop-model'
 import { z } from 'zod'
 
 import { fetchJSON, postJSON } from '../../client/local-server.js'
-import { describeNoteLines, extractNoteLines, parseNoteReference } from './note-anchor.js'
+import { parseNoteReference } from './note-anchor.js'
+import { selectNoteContent, type NoteResponse } from './note-content.js'
 import { buildNoteListQuery } from './note-list-query.js'
 import {
   noteBodySchema,
@@ -32,9 +33,10 @@ export function registerNoteTools(server: McpServer): void {
     'read-note',
     {
       description:
-        'Retrieve the complete contents of the note by its ID or its note link from the database. ' +
-        'A note link can carry a line anchor (`inkdrop://note/<id>#L5` or `#L5-L8`); ' +
-        'the returned `body` then holds only those lines. ' +
+        'Retrieve a note by its ID or its note link from the database. ' +
+        'A long note comes back as an outline without its `body`: the headings with the lines of their sections. ' +
+        'Read the parts you need with a note link that carries an anchor, or pass `full: true` to get the whole body. ' +
+        'A line anchor (`inkdrop://note/<id>#L5` or `#L5-L8`) returns only those lines, and a heading anchor (`#setup-guide`) only that section with its subsections. ' +
         'A note created from a template has a `sourceTemplateId`; when present, the response ' +
         'includes a resource link to that source template, whose body holds the fill-out ' +
         'instructions and examples. Read the template (or pass `includeTemplate: true`) before ' +
@@ -44,7 +46,14 @@ export function registerNoteTools(server: McpServer): void {
           .string()
           .describe(
             'ID of the note to retrieve, or a note link. The ID can be found as `_id` in the note docs and always starts with `note:`. ' +
-              'A note link looks like `inkdrop://note/<id>`, optionally followed by `#L5` (one line) or `#L5-L8` (a line range) to read only those lines.'
+              'A note link looks like `inkdrop://note/<id>`, optionally followed by `#L5` (one line), `#L5-L8` (a line range) or `#setup-guide` (a heading) to read only that part.'
+          ),
+        full: z
+          .boolean()
+          .optional()
+          .default(false)
+          .describe(
+            'When true, return the whole body even when the note is long, and ignore an anchor. Use it when you need all of the text, such as to rewrite the note.'
           ),
         includeTemplate: z
           .boolean()
@@ -55,12 +64,13 @@ export function registerNoteTools(server: McpServer): void {
           )
       })
     },
-    async ({ noteId: noteIdOrUri, includeTemplate }) => {
+    async ({ noteId: noteIdOrUri, full, includeTemplate }) => {
       const { noteId, anchor } = parseNoteReference(noteIdOrUri)
-      const storedNote = await fetchJSON<Note>(`/${noteId}`, {})
-      const anchoredLines =
-        anchor?.type === 'lines' ? extractNoteLines(storedNote.body, anchor) : undefined
-      const note = anchoredLines ? { ...storedNote, body: anchoredLines.text } : storedNote
+      const needsHeadings = !full && anchor?.type !== 'lines'
+      const response = await fetchJSON<NoteResponse>(`/${noteId}`, {
+        mdast: needsHeadings ? true : undefined
+      })
+      const { note, notices } = selectNoteContent(response, { anchor, full })
 
       let templateBlockText: string | null = null
       if (includeTemplate && note.sourceTemplateId) {
@@ -78,17 +88,7 @@ export function registerNoteTools(server: McpServer): void {
             type: 'text' as const,
             text: JSON.stringify(note, null, 2)
           },
-          ...(anchoredLines
-            ? [{ type: 'text' as const, text: describeNoteLines(anchoredLines) }]
-            : []),
-          ...(anchor?.type === 'heading'
-            ? [
-                {
-                  type: 'text' as const,
-                  text: `The link points to the heading whose slug is \`${anchor.slug}\`. Heading anchors are not resolved by this tool, so \`body\` holds the whole note.`
-                }
-              ]
-            : []),
+          ...notices.map(text => ({ type: 'text' as const, text })),
           ...(note.sourceTemplateId
             ? [
                 {
@@ -156,7 +156,7 @@ Backlinks are found by searching all note bodies for the note's link URI.`,
     {
       description: `List notes that contain a given keyword, 10 at most.
 The result does not include entire note bodies. Each note has \`matches\`: the first lines of its body that match, with their line numbers. \`hasMoreMatches\` means that more lines may match.
-To read around a match, call \`read-note\` with a line range, such as \`inkdrop://note/<id>#L40-L60\`. Call it with the note ID alone for the full note.
+To read around a match, call \`read-note\` with a line range, such as \`inkdrop://note/<id>#L40-L60\`. Call it with the note ID alone for the whole note, or its outline when it is long.
 A note has the first 200 characters of its \`body\` instead of \`matches\` when no line of the body matches (e.g. only the title does), or when the Inkdrop app is too old to report matches.
 Here are tips to specify keywords effectively:
 
@@ -328,7 +328,7 @@ When you create a note from a template, pass the template's \`_id\` as \`sourceT
         content: [
           {
             type: 'text',
-            text: JSON.stringify(summaries)
+            text: JSON.stringify(summaries, null, 2)
           }
         ]
       }
