@@ -237,7 +237,7 @@ Note that you can't specify excluding modifiers only without including condition
         content: [
           {
             type: 'text',
-            text: JSON.stringify(summaries, null, 2)
+            text: JSON.stringify(summaries)
           }
         ]
       }
@@ -291,7 +291,7 @@ You have to retrieve the full note content by calling \`read-note\`.
         content: [
           {
             type: 'text',
-            text: JSON.stringify(summaries, null, 2)
+            text: JSON.stringify(summaries)
           }
         ]
       }
@@ -328,7 +328,7 @@ When you create a note from a template, pass the template's \`_id\` as \`sourceT
         content: [
           {
             type: 'text',
-            text: JSON.stringify(summaries, null, 2)
+            text: JSON.stringify(summaries)
           }
         ]
       }
