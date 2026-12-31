@@ -10,7 +10,8 @@ const BUNDLED_SKILL_NAMES = [
   'fill-out-template',
   'mermaid',
   'note-taking',
-  'split-long-note'
+  'split-long-note',
+  'update-outdated-notes'
 ]
 
 describe('loadBundledSkills', () => {
