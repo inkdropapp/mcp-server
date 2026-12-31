@@ -81,6 +81,6 @@ export function describeNoteLines({ startLine, endLine, totalLines }: NoteLines)
   const lineLabel = startLine === endLine ? `line ${startLine}` : `lines ${startLine}-${endLine}`
   return (
     `\`body\` holds only ${lineLabel} of this note's ${totalLines} lines, as the link's anchor asks for. ` +
-    'Call `read-note` with the note ID alone to get the whole body.'
+    'Call `read-note` with the note ID and `full: true` to get the whole body.'
   )
 }

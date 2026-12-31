@@ -10,13 +10,16 @@ Read [the docs here](https://docs.inkdrop.app/reference/mcp-server).
 
 ### Tools
 
-1. **`read-note`**: Retrieve the complete contents of the note by its ID or its note link from the database.
+1. **`read-note`**: Retrieve a note by its ID or its note link from the database. A long note comes back as an outline.
    - Required inputs:
-     - `noteId`: The ID of the note to retrieve, or a note link. The ID can be found as `_id` in the note docs and always starts with `note:`. A note link looks like `inkdrop://note/<id>`, optionally followed by a line anchor: `#L5` (one line) or `#L5-L8` (a line range).
+     - `noteId`: The ID of the note to retrieve, or a note link. The ID can be found as `_id` in the note docs and always starts with `note:`. A note link looks like `inkdrop://note/<id>`, optionally followed by an anchor: `#L5` (one line), `#L5-L8` (a line range) or `#setup-guide` (a heading).
    - Optional inputs:
+     - `full`: When `true`, return the whole body even when the note is long, and ignore an anchor. Default: `false`.
      - `includeTemplate`: When `true` and the note has a `sourceTemplateId`, also fetch that template and embed its body (fill-out instructions and examples) as an extra text block. Default: `false`.
    - Note: If the note was created from a template, the response includes a resource link to its source template, whose body holds the fill-out instructions and examples.
-   - Note: With a line anchor, the returned `body` holds only those lines, and an extra text block says which lines they are. Lines past the end of the note are clamped to the last line. A heading anchor (`#slug`) is not resolved: the whole note is returned.
+   - Note: With a line anchor, the returned `body` holds only those lines, and an extra text block says which lines they are. Lines past the end of the note are clamped to the last line. With a heading anchor, it holds that section with its subsections.
+   - Note: A note over 20,000 characters is returned without its `body`. An extra text block lists its headings with the lines of their sections, such as `L5-L30 ## Setup`. A long note with fewer than two headings is returned whole.
+   - Note: Outlines and heading anchors need a version of Inkdrop whose local HTTP server supports `mdast=true`. An older one gets the whole note.
 2. **`read-backlinks`**: Retrieve backlinks for a note — the notes that link to it.
    - Required inputs:
      - `noteId`: The ID of the note to find backlinks for. It always starts with `note:`.

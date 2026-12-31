@@ -1,4 +1,5 @@
 import { buildAgentHeaders, getAgentIdentity } from './agent-identity.js'
+import { describeConnectionFailure, describeErrorResponse } from './request-error.js'
 
 const config = {
   baseUrl: process.env.INKDROP_LOCAL_SERVER_URL,
@@ -30,18 +31,32 @@ export function buildUrl(path: string, qs: QueryParams = {}): string {
   return url.toString()
 }
 
-export async function fetchJSON<T = unknown>(path: string, qs: QueryParams = {}): Promise<T> {
-  const url = buildUrl(path, qs)
-  const resp = await fetch(url, { headers: getRequestHeaders() })
+async function requestJSON<T>(url: string, init: RequestInit): Promise<T> {
+  let resp: Response
+  try {
+    resp = await fetch(url, init)
+  } catch (error) {
+    throw new Error(describeConnectionFailure(new URL(url).origin), { cause: error })
+  }
   if (!resp.ok) {
-    throw new Error(`Fetch error [${resp.status}] ${resp.statusText}`)
+    throw new Error(
+      describeErrorResponse({
+        status: resp.status,
+        statusText: resp.statusText,
+        bodyText: await resp.text(),
+        asksForRevision: new URL(url).searchParams.has('rev')
+      })
+    )
   }
   return (await resp.json()) as T
 }
 
+export async function fetchJSON<T = unknown>(path: string, qs: QueryParams = {}): Promise<T> {
+  return requestJSON<T>(buildUrl(path, qs), { headers: getRequestHeaders() })
+}
+
 export async function postJSON<T = unknown>(path: string, body: unknown): Promise<T> {
-  const url = buildUrl(path)
-  const resp = await fetch(url, {
+  return requestJSON<T>(buildUrl(path), {
     method: 'POST',
     headers: {
       ...getRequestHeaders(),
@@ -49,10 +64,6 @@ export async function postJSON<T = unknown>(path: string, body: unknown): Promis
     },
     body: JSON.stringify(body)
   })
-  if (!resp.ok) {
-    throw new Error(`Fetch error [${resp.status}] ${resp.statusText}`)
-  }
-  return (await resp.json()) as T
 }
 
 /**
