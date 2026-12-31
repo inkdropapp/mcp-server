@@ -8,3 +8,5 @@ minimumReleaseAgeExclude:
   - '@oxlint/*'
   - 'tsrs'
   - '@tsrs/*'
+overrides:
+  '@inkdropapp/types>glob': ^15.0.14
